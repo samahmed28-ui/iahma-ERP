@@ -34,10 +34,19 @@ if (!function_exists('audit_log')) {
 
             db()->prepare(
                 'INSERT INTO audit_logs
-                    (user_id, user_email, action, record_type, record_id, meta, ip_address, created_at)
+                    (user_id, user_email, action, record_type, record_id, meta_json, ip_address, user_agent, created_at)
                  VALUES
-                    (?, ?, ?, ?, ?, ?, ?, NOW())'
-            )->execute([$userId, $userEmail, $action, $recordType, $recordId, $metaJson, $ip]);
+                    (?, ?, ?, ?, ?, ?, ?, ?, NOW())'
+            )->execute([
+                $userId ?: null,
+                $userEmail !== '' ? $userEmail : null,
+                $action,
+                $recordType !== '' ? $recordType : null,
+                $recordId !== '' ? $recordId : null,
+                $metaJson,
+                $ip,
+                isset($_SERVER['HTTP_USER_AGENT']) ? substr((string) $_SERVER['HTTP_USER_AGENT'], 0, 255) : null,
+            ]);
         } catch (\Throwable) {
             // Table may not exist yet (pre-migration); silently ignore
         }

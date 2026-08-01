@@ -1,7 +1,8 @@
-<?php 
+<?php
+include('authentication.php');
+auth_require_role(['2', '3']);
 include('includes/header.php');
 include('includes/db.php');
-
 $today=time();
 $datee1=strtotime($today);
 $count2=0;

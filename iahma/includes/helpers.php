@@ -106,7 +106,7 @@ if (!function_exists('format_inr')) {
             $formatted = implode(',', $groups) . ',' . $last3;
         }
 
-        $symbol = defined('CURRENCY_SYMBOL') ? CURRENCY_SYMBOL : '₹';
+        $symbol = defined('APP_CURRENCY_SYMBOL') ? APP_CURRENCY_SYMBOL : "\u{20B9}";
         return ($negative ? '-' : '') . $symbol . $formatted . '.' . $dec;
     }
 }

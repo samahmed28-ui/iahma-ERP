@@ -39,7 +39,7 @@ $_show = static function (array $pages) use ($_sidePage): string {
                      ====================================================== -->
                 <div class="sb-sidenav-menu-heading">Core</div>
 
-                <a class="nav-link <?= $_active(['index.php', 'dashboad1.php']) ?>" href="<?= url('index.php') ?>">
+                <a class="nav-link <?= $_active(['index.php', 'dashboad1.php', 'index-recharge-legacy.php']) ?>" href="<?= url('index.php') ?>">
                     <div class="sb-nav-link-icon"><i class="bi bi-speedometer2"></i></div>
                     Dashboard
                 </a>
@@ -177,6 +177,11 @@ $_show = static function (array $pages) use ($_sidePage): string {
                     </nav>
                 </div>
 
+                <a class="nav-link <?= $_active(['ageing.php']) ?>" href="<?= url('ageing.php') ?>">
+                    <div class="sb-nav-link-icon"><i class="bi bi-hourglass-split"></i></div>
+                    Receivables Ageing
+                </a>
+
                 <?php endif; // role 2 ?>
 
 
@@ -188,7 +193,7 @@ $_show = static function (array $pages) use ($_sidePage): string {
                 <div class="sb-sidenav-menu-heading">Analytics</div>
 
                 <!-- Reports -->
-                <a class="nav-link <?= $_active(['monthwise.php','finicialyear.php','allreport.php','allreport1.php','viewinvoicemonthwise.php']) ?> collapsed"
+                <a class="nav-link <?= $_active(['monthwise.php','finicialyear.php','allreport.php','allreport1.php','viewinvoicemonthwise.php','ageing.php']) ?> collapsed"
                    href="#collapseReports"
                    data-bs-toggle="collapse"
                    aria-expanded="<?= $_show(['monthwise.php','finicialyear.php','allreport.php','allreport1.php','viewinvoicemonthwise.php']) === 'show' ? 'true' : 'false' ?>"
@@ -197,11 +202,12 @@ $_show = static function (array $pages) use ($_sidePage): string {
                     Reports
                     <div class="sb-sidenav-collapse-arrow"><i class="bi bi-chevron-down"></i></div>
                 </a>
-                <div class="collapse <?= $_show(['monthwise.php','finicialyear.php','allreport.php','allreport1.php','viewinvoicemonthwise.php']) ?>" id="collapseReports" data-bs-parent="#sidenavAccordion">
+                <div class="collapse <?= $_show(['monthwise.php','finicialyear.php','allreport.php','allreport1.php','viewinvoicemonthwise.php','ageing.php']) ?>" id="collapseReports" data-bs-parent="#sidenavAccordion">
                     <nav class="sb-sidenav-menu-nested nav">
                         <a class="nav-link <?= $_active(['monthwise.php']) ?>"           href="<?= url('monthwise.php') ?>">Month Wise</a>
                         <a class="nav-link <?= $_active(['finicialyear.php']) ?>"         href="<?= url('finicialyear.php') ?>">Financial Year</a>
                         <a class="nav-link <?= $_active(['viewinvoicemonthwise.php']) ?>" href="<?= url('viewinvoicemonthwise.php') ?>">Invoice Month Wise</a>
+                        <a class="nav-link <?= $_active(['ageing.php']) ?>"              href="<?= url('ageing.php') ?>">Receivables Ageing</a>
                         <a class="nav-link <?= $_active(['allreport.php']) ?>"            href="<?= url('allreport.php') ?>">All Reports</a>
                         <a class="nav-link <?= $_active(['allreport1.php']) ?>"           href="<?= url('allreport1.php') ?>">All Reports 2</a>
                     </nav>

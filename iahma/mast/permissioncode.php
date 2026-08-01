@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../authentication.php';
+
 include('includes/db.php');
 if(isset($_POST['submit']))
 {

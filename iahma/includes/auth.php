@@ -57,7 +57,7 @@ if (!function_exists('auth_attempt')) {
     {
         try {
             $stmt = db()->prepare(
-                'SELECT id, fname, lname, email, password, role_as FROM users WHERE email = ? LIMIT 1'
+                'SELECT id, fname, lname, email, password, role_as FROM `user` WHERE email = ? LIMIT 1'
             );
             $stmt->execute([$email]);
             $user = $stmt->fetch();
@@ -108,11 +108,13 @@ if (!function_exists('auth_attempt')) {
             'user_email'    => (string) ($user['email'] ?? ''),
         ];
 
-        session_regenerate_id(true);
+        if (!headers_sent()) {
+            session_regenerate_id(true);
+        }
 
         // Update last_login if column exists
         try {
-            db()->prepare('UPDATE users SET last_login = NOW() WHERE id = ?')
+            db()->prepare('UPDATE `user` SET last_login = NOW() WHERE id = ?')
                 ->execute([(int) $user['id']]);
         } catch (\Throwable) {
             // Column may not exist yet; ignore
@@ -131,7 +133,7 @@ if (!function_exists('_auth_update_password')) {
     {
         try {
             $hash = password_hash($plaintext, PASSWORD_DEFAULT);
-            db()->prepare('UPDATE users SET password = ? WHERE id = ?')
+            db()->prepare('UPDATE `user` SET password = ? WHERE id = ?')
                 ->execute([$hash, $userId]);
         } catch (\Throwable $e) {
             app_log('password upgrade error: ' . $e->getMessage());

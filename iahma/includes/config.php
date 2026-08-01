@@ -30,13 +30,19 @@ declare(strict_types=1);
         'SESSION_NAME',
         'UPLOAD_MAX_BYTES',
         'DEFAULT_GST_RATE', 'DEFAULT_PAGE_SIZE',
-        'CURRENCY', 'CURRENCY_SYMBOL',
+        'CURRENCY', 'APP_CURRENCY_SYMBOL',
     ];
 
     foreach ($map as $key) {
         if (isset($cfg[$key]) && !defined($key)) {
             define($key, $cfg[$key]);
         }
+    }
+
+    // Legacy config key CURRENCY_SYMBOL → APP_CURRENCY_SYMBOL
+    // (CURRENCY_SYMBOL is a reserved PHP standard constant.)
+    if (!defined('APP_CURRENCY_SYMBOL') && isset($cfg['CURRENCY_SYMBOL']) && is_string($cfg['CURRENCY_SYMBOL'])) {
+        define('APP_CURRENCY_SYMBOL', $cfg['CURRENCY_SYMBOL']);
     }
 
     // Sensible fallbacks for any missing keys
@@ -48,7 +54,7 @@ declare(strict_types=1);
     defined('DEFAULT_GST_RATE')|| define('DEFAULT_GST_RATE', 18);
     defined('DEFAULT_PAGE_SIZE')|| define('DEFAULT_PAGE_SIZE', 25);
     defined('CURRENCY')        || define('CURRENCY', 'INR');
-    defined('CURRENCY_SYMBOL') || define('CURRENCY_SYMBOL', '₹');
+    defined('APP_CURRENCY_SYMBOL') || define('APP_CURRENCY_SYMBOL', "\u{20B9}");
 
     // -------------------------------------------------------------------
     // Timezone

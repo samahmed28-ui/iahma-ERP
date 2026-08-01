@@ -1,3 +1,6 @@
+<?php
+require_once __DIR__ . '/../authentication.php';
+?>
 <!doctype html>
 <html lang="en">
   <head>

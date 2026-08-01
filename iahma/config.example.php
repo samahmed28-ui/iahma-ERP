@@ -57,6 +57,7 @@ return [
     // -----------------------------------------------------------------------
     'DEFAULT_GST_RATE'  => 18,
     'DEFAULT_PAGE_SIZE' => 25,
-    'CURRENCY'          => 'INR',
-    'CURRENCY_SYMBOL'   => '₹',
+    'CURRENCY'             => 'INR',
+    // Do not name this CURRENCY_SYMBOL — that identifier is reserved by PHP.
+    'APP_CURRENCY_SYMBOL'  => "\u{20B9}",
 ];
