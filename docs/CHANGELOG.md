@@ -4,9 +4,14 @@ All notable modernization work for IAHMA TECHNOLOGY progression tracker / ERP.
 
 ## [Unreleased] — 2026-08-01
 
+### Observed on `main` (user upload `5c654cb`)
+
+- Layout/assets only: `db.php`, `header.php`, `navbar-top.php`, `sidebar.php`, `footer.php`, `scripts.php`, CSS/JS/DataTables/chart demos
+- Still missing: application pages and `progretiontracker.sql`
+
 ### Added
 
-- `docs/BLOCKER_MISSING_SOURCE.md` — documents missing `iahma/` and `progretiontracker.sql`
+- `docs/BLOCKER_MISSING_SOURCE.md` — inventory of partial upload + remaining gaps
 - Audit document stubs:
   - `docs/CURRENT_SYSTEM_AUDIT.md`
   - `docs/MODULE_MAP.md`

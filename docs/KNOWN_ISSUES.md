@@ -2,8 +2,8 @@
 
 ## Critical
 
-1. **Missing source assets**  
-   Neither the `iahma/` PHP application nor `progretiontracker.sql` is present in the repository or agent workspace. Phase 1 audit and all subsequent modernization phases are blocked.  
+1. **Incomplete source upload**  
+   Layout/includes and assets were uploaded to `main`, but application PHP pages and `progretiontracker.sql` are still missing. Phase 1 audit remains blocked.  
    See [BLOCKER_MISSING_SOURCE.md](./BLOCKER_MISSING_SOURCE.md).
 
 ## Open (to reassess after source arrives)

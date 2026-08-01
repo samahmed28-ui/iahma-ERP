@@ -1,94 +1,107 @@
-# Blocker: Missing Source Application and Database Dump
+# Blocker: Incomplete Source Upload
 
-**Status:** Phase 1 audit cannot proceed  
-**Date:** 2026-08-01  
-**Agent run:** Iahma software modernization
+**Status:** Still blocked — only layout/assets uploaded; application pages and SQL dump missing  
+**Date:** 2026-08-01 (re-check)  
+**Repo:** `samahmed28-ui/iahma-ERP`  
+**Latest upload commit:** `5c654cb` — “Add files via upload”
 
-## What was expected
+## What arrived (22 files on `main`)
 
-The task states that the following were provided:
+These look like shared layout + vendor assets (paths flattened to repo root):
 
-1. PHP application folder named `iahma`
-2. MySQL database dump named `progretiontracker.sql`
+| File | Role |
+|------|------|
+| `db.php` | MySQLi connection to database `progretiontracker` (XAMPP defaults) |
+| `header.php` | HTML head; includes `includes/navbar-top.php`, `includes/sidebar.php` |
+| `navbar-top.php` | Top nav; session user; logout → `/logout.php` |
+| `sidebar.php` | Role-based menu (roles 1 / 2 / 3) |
+| `footer.php` | Footer close tags |
+| `scripts.php` | jQuery/DataTables/Bootstrap CDN + GST/TDS/payment calc scripts |
+| `styles.css`, `style.css`, `demo.css` | Styles (SB Admin style) |
+| `jquery-3.7.1.min.js`, DataTables assets, chart demos, `script.js`, `scripts.js` | Front-end assets |
 
-## What is actually present
+### Useful signals from these files
 
-Workspace / GitHub repository `samahmed28-ui/iahma-ERP` currently contains only:
+- App brand: **IAHMA TECHNOLOGY / IAHMA TECH**
+- DB name: **`progretiontracker`**
+- Session keys: `$_SESSION['auth_user']`, `$_SESSION['auth_role']`, `auth_user['user_name']`
+- Roles: `1` = Links/Operators, `2` = PO/Invoice/Payment/Expense, `3` = Reports (+ Charts)
+- Includes expected under `includes/` and assets under `css/`, `js/` (upload put them at root instead)
+- Font Awesome + Bootstrap 5.2.3 + Chart.js loaded from CDN in layout
 
-```
-README.md   (# iahma-ERP)
-```
+## Still missing (required)
 
-Searches completed with no matches:
+### 1. Application PHP pages referenced by `sidebar.php` (none present)
 
-- `/workspace` — no `iahma/` directory, no `.sql` dump, no PHP application files
-- Local filesystem (`/tmp`, `/home`, `/opt`, `/var`) — no matching uploads
-- GitHub repo contents / releases / issues — empty beyond README
-- Cloud agent attachments / artifacts — none found
+**Core**
+- `index.php` (Dashboard)
+- `logout.php` (and login / `iahmatech.php` if used)
 
-## Why work is blocked
+**Role 1 — Links / Operators**
+- `addlink.php`
+- `linkpinfo.php`
+- `terminated.php`
+- `linkstatus.php`
+- `operatorstatus.php`
+- `alloperator.php`
+- (operator add currently points at placeholder `401.html`)
 
-Safe modernization requires inspecting the real production code and schema first. Without those assets it is impossible to:
+**Role 2 — PO / Invoice / Payment / Expense**
+- `postatus.php`, `addpo.php`, `renewalstatus.php`, `renewpo.php`, `viewallpo.php`
+- `invoicestatus.php`, `reinvoice.php`, `viewallinvoice.php`
+- `paymentstatus.php`, `receivepayment.php`, `viewallpayment.php`
+- `addexpensestatus.php` (also referenced as `addexpense.php` in one place), `viewallexpense.php`
+- `addpayment.php` (dashboard active state)
 
-- Map every PHP page, include, and role check
-- Preserve existing URLs, form posts, and business calculations (GST, TDS, balances, renewals)
-- Keep uploaded customer images/PDFs/Excel/invoices/PO/expense documents intact
-- Create a truthful backup/checkpoint before edits
-- Write reversible migrations against the real schema
-- Avoid inventing workflows that diverge from the live IAHMA TECHNOLOGY system
+**Role 3 — Reports**
+- `monthwise.php`, `finicialyear.php`, `allreport.php`, `chart.php`
 
-Building a greenfield ERP from the module/table list alone would violate the project rules (do not rewrite blindly; preserve production data and relationships).
-
-## How to unblock
-
-Please provide **both** of the following in this repository (or as a follow-up attachment to the cloud agent):
-
-### 1. Application source
-
-Preferred layout after upload:
-
-```
-iahma/
-  *.php
-  includes/ or equivalent shared files
-  css/, js/, images/, uploads/ (as present in production)
-  ...
-```
-
-A zip is fine if the folder structure is preserved. Include:
-
-- All PHP pages used in production
-- Shared includes / connection files
-- CSS, JS, and local assets currently used
-- Upload directories with sample/non-sensitive placeholder files if real customer documents must stay off GitHub
-- Any external login dependency referenced as `../../iahmatech.php` if available; if not, note that clearly
+Also expected from the original brief but not yet in sidebar upload:
+- Shifting, mast, pending link info variants, uploaded document handlers, etc. — upload the **entire** working `iahma` folder so nothing is omitted.
 
 ### 2. Database dump
 
+- `progretiontracker.sql` — **not in the repository**
+
+### 3. Folder structure / other assets
+
+Upload the real project tree, for example:
+
 ```
+iahma/
+  index.php
+  addlink.php
+  ...all other pages...
+  includes/          (header, sidebar, footer, scripts, db, …)
+  css/
+  js/
+  uploads/           (optional; can omit real customer docs if private)
 progretiontracker.sql
 ```
 
-Place at repository root (or document the exact path). Do **not** redact table/column names. If credentials in dump users are sensitive, that is acceptable for a private modernization repo; the agent will not expose them in UI.
+Prefer uploading a **zip of the full `iahma` folder** plus the SQL dump so GitHub web upload does not miss files.
 
-Optional but helpful:
+## Why modernization still cannot start
 
-- Whether the app is served from `http://localhost/iahma/`
-- PHP / MySQL / XAMPP versions currently used
-- Confirmation of roles `1`, `2`, `3` meanings (admin / ops / accounts, etc.)
-- Whether operator credential fields are used for app login or only as operational notes
+Without the page PHP files and SQL dump we cannot:
 
-## What will happen after assets arrive
+- Preserve business calculations and workflows
+- Audit queries, forms, uploads, GST/TDS logic beyond the shared JS snippets
+- Create a truthful backup of the working application
+- Keep existing URLs and production data relationships intact
 
-1. Full Phase 1 audit → `docs/CURRENT_SYSTEM_AUDIT.md` and related maps  
-2. Full backup/checkpoint under `backups/`  
-3. Progressive modernization per the stated phases (config/auth → layout → dashboard → modules → security → docs)  
-4. Migrations only under `database/migrations/`  
-5. PR updates with changelog, test results, and installation guide  
+## How to finish the upload
 
-## Intentionally not started
+1. On your PC, zip the complete working application folder and the SQL dump.
+2. Push to this repo (CLI preferred for many files):
 
-- No invented replacement PHP application
-- No fabricated dashboard/sample data
-- No schema redesign without the real dump
-- No credential or business-logic guesses beyond what the prompt already documents as missing (`../../iahmatech.php`)
+```bash
+git clone https://github.com/samahmed28-ui/iahma-ERP.git
+cd iahma-ERP
+# copy full iahma/ tree and progretiontracker.sql
+git add iahma progretiontracker.sql
+git commit -m "Add complete IAHMA application and database dump"
+git push origin main
+```
+
+3. Reply here once the commit is visible on GitHub. The agent will re-check and begin Phase 1 audit immediately.
