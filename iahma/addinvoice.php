@@ -23,6 +23,7 @@ $pono= $arrdata2['pono'];
 		</div>
 		<div class="card-body">
         <form method="post" action="addinvoicecode.php">
+        <?= csrf_field() ?>
                      
 					<div class="row form-group" >
                      <div class="col-md-9">

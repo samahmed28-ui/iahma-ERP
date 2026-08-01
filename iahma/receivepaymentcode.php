@@ -1,33 +1,54 @@
 <?php
+declare(strict_types=1);
+
 include('authentication.php');
-include('includes/db.php');
-if(isset($_POST['submit']))
-{
-$cktid = $_POST['cktid'];
-$invoiceno=$_POST['invoiceno'];
-$vwgst=$_POST['vwgst'];
-$invgst=$_POST['invgst'];
-$tvreceive=$_POST['tvreceive'];
-$tds=$_POST['tds'];
-$balance=$_POST['balance'];
-$rdate=$_POST['rdate'];
-$ponumber=$_POST['ponumber'];
-echo $sql="insert into paymentreceive (cktid,invoiceno,payment_receive,gst_receive,total_receive,tdsdeduction,balanceamount,receivingdate,pono) values('$cktid','$invoiceno','$vwgst','$invgst','$tvreceive','$tds','$balance','$rdate','$ponumber')";
-$result=mysqli_query($conn,$sql);
-if($result)
-	{
-	$sql1="update invoicerecord1 set receive_id='$vwgst' where invoiceno='$invoiceno'";
-	$result2=mysqli_query($conn,$sql1);
-	}
-if($result2)
-	{
-	header ('location:paymentstatus.php');	
-		
-	}
-	
-	else{
-		die(mysqli_error($conn));
-	}
-	
-}				 
-?>
+auth_require_role(['2']);
+
+if (!is_post()) {
+    redirect('paymentstatus.php');
+}
+
+require_csrf();
+
+$cktid     = trim($_POST['cktid']     ?? '');
+$invoiceno = trim($_POST['invoiceno'] ?? '');
+$vwgst     = trim($_POST['vwgst']     ?? '');
+$invgst    = trim($_POST['invgst']    ?? '');
+$tvreceive = trim($_POST['tvreceive'] ?? '');
+$tds       = trim($_POST['tds']       ?? '');
+$balance   = trim($_POST['balance']   ?? '');
+$rdate     = trim($_POST['rdate']     ?? '');
+$ponumber  = trim($_POST['ponumber']  ?? '');
+
+if ($cktid === '' || $invoiceno === '') {
+    flash_set('danger', 'CKT ID and Invoice Number are required.');
+    redirect('paymentstatus.php');
+}
+
+$pdo = db();
+
+try {
+    $pdo->beginTransaction();
+
+    $pdo->prepare(
+        'INSERT INTO paymentreceive
+            (cktid, invoiceno, payment_receive, gst_receive, total_receive,
+             tdsdeduction, balanceamount, receivingdate, pono)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )->execute([$cktid, $invoiceno, $vwgst, $invgst, $tvreceive, $tds, $balance, $rdate, $ponumber]);
+
+    $pdo->prepare("UPDATE invoicerecord1 SET receive_id = ? WHERE invoiceno = ?")
+        ->execute([$vwgst, $invoiceno]);
+
+    $pdo->commit();
+
+    audit_log('receive_payment', 'paymentreceive', $invoiceno, ['cktid' => $cktid, 'total_receive' => $tvreceive]);
+    flash_set('success', 'Payment received successfully.');
+    redirect('paymentstatus.php');
+
+} catch (\Throwable $e) {
+    $pdo->rollBack();
+    app_log('receivepaymentcode error: ' . $e->getMessage());
+    flash_set('danger', 'Failed to record payment. Please try again.');
+    redirect('paymentstatus.php');
+}

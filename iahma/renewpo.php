@@ -28,6 +28,7 @@ $arrdata2=mysqli_fetch_assoc($result2);
 		</div>
 		<div class="card-body">
         <form method="POST" action="renewpocode.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
                      <div class="row">
                      <div class="col-md-6">
                      <label class="sr-only" for="inlineFormInputGroupUsername2"><h6> CKTID :-<span class="text-danger">*</h6></span></label>

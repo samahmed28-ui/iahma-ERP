@@ -24,6 +24,7 @@ $arrdata1=mysqli_fetch_assoc($result2);
 		</div>
 		<div class="card-body">
         <form method="post" action="addpaymentcode.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
 					
 					<div class="row">
 					<div class="col-md-3">

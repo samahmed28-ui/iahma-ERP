@@ -24,6 +24,7 @@ $arrdata1=mysqli_fetch_assoc($result1);
 		<div class="card-body">
            <div class="text-danger"> <?php echo $arrdata['CNAME']."<br/>".$arrdata['CADDRESS']."<br/>".$arrdata1['plan']?></div>
         <form method="post" action="updateoperatorcode.php">
+        <?= csrf_field() ?>
 
         <br/><div class="row">
         <div class="col-md-4">

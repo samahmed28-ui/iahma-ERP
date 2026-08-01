@@ -20,6 +20,7 @@ $arrdata=mysqli_fetch_assoc($result1);
 		</div>
 		<div class="card-body">
         <form method="post" action="shiftingcode.php">
+        <?= csrf_field() ?>
         <div class="row">
                      <div class="form-group col-md-3">
                         <label><h6>Date<span class="text-danger">*</h6></span></label></label>

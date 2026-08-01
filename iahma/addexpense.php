@@ -22,6 +22,7 @@ $arrdata=mysqli_fetch_assoc($result);
     <div class="col-sm-12">
                   <h4 class="card-title">Fields with <span class="text-danger">*</span> are mandatory!</h4>
                   <form method="post" action="addexpensecode.php" enctype="multipart/form-data">
+                  <?= csrf_field() ?>
 						</div>
 					<div class="row">
 					<div class="col-md-4">

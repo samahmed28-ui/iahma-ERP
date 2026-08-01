@@ -1,34 +1,44 @@
 <?php
+declare(strict_types=1);
+
 include('authentication.php');
-include('includes/db.php');
-if(isset($_POST['submit']))
-{
-$operatorname=mysqli_real_escape_string($conn,$_POST['operator']);
-$cktid =mysqli_real_escape_string($conn,$_POST['cktid']);
-$contact=mysqli_real_escape_string($conn,$_POST['contact']);
-$mrc=mysqli_real_escape_string($conn,$_POST['mrc']);
-$otc=mysqli_real_escape_string($conn,$_POST['otc']);
-$sdeposite=mysqli_real_escape_string($conn,$_POST['deposite']);
-$ploginid=mysqli_real_escape_string($conn,$_POST['a_id']);
-$lpassword=mysqli_real_escape_string($conn,$_POST['password']);
-$excilationmatrix=mysqli_real_escape_string($conn,$_POST['excilation']);
-	
-$sql="update operato set operatorname='$operatorname',contact='$contact',mrc='$mrc',otc='$otc',sdeposite='$sdeposite',ploginid='$ploginid',lpassword='$lpassword',excilationmatrix='$excilationmatrix' where cktid='$cktid' ";
-$result=mysqli_query($conn,$sql);
+auth_require_role(['1', '2']);
 
-		
+if (!is_post()) {
+    redirect('operatorstatus.php');
+}
 
-if($result)
-	{
-		
-		header ('location:operatorstatus.php');
-	}
-		else{
-			echo "Data not update";
-		}
-		
-	
-}				 
- 
-				  
-?>
+require_csrf();
+
+$operatorname     = trim($_POST['operator']   ?? '');
+$cktid            = trim($_POST['cktid']      ?? '');
+$contact          = trim($_POST['contact']    ?? '');
+$mrc              = trim($_POST['mrc']        ?? '');
+$otc              = trim($_POST['otc']        ?? '');
+$sdeposite        = trim($_POST['deposite']   ?? '');
+$ploginid         = trim($_POST['a_id']       ?? '');
+$lpassword        = trim($_POST['password']   ?? '');  // operational credential — stored as-is, no hashing
+$excilationmatrix = trim($_POST['excilation'] ?? '');
+
+if ($cktid === '') {
+    flash_set('danger', 'CKT ID is required.');
+    redirect('operatorstatus.php');
+}
+
+try {
+    db()->prepare(
+        'UPDATE operato
+         SET operatorname = ?, contact = ?, mrc = ?, otc = ?, sdeposite = ?,
+             ploginid = ?, lpassword = ?, excilationmatrix = ?
+         WHERE cktid = ?'
+    )->execute([$operatorname, $contact, $mrc, $otc, $sdeposite, $ploginid, $lpassword, $excilationmatrix, $cktid]);
+
+    audit_log('update_operator', 'operato', $cktid, ['operatorname' => $operatorname]);
+    flash_set('success', 'Operator updated successfully.');
+    redirect('operatorstatus.php');
+
+} catch (\Throwable $e) {
+    app_log('updateoperatorcode error: ' . $e->getMessage());
+    flash_set('danger', 'Failed to update operator. Please try again.');
+    redirect('operatorstatus.php');
+}

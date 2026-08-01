@@ -23,6 +23,7 @@ $arrdata=mysqli_fetch_assoc($result1);
 		</div>
 		<div class="card-body">
         <form method="post" action="receivepaymentcode.php">
+        <?= csrf_field() ?>
                      
 					 <div class="row form-group" >
                 <div class="col-md-9">

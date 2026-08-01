@@ -1,43 +1,67 @@
-<?php 
+<?php
+declare(strict_types=1);
+
 include('authentication.php');
-include('includes/db.php');
-if(isset($_POST['submit']))
-{
-$cktid = mysqli_real_escape_string($conn,$_POST['cktid']);
-$invoiceno=mysqli_real_escape_string($conn,$_POST['invoiceno']);
-$invmonth=mysqli_real_escape_string($conn,$_POST['invmonth']);
-$invdate=mysqli_real_escape_string($conn,$_POST['invdate']);
-$invservicecharge=mysqli_real_escape_string($conn,$_POST['invservicecharge']);
-$otc=mysqli_real_escape_string($conn,$_POST['otc']);
-$invgst=mysqli_real_escape_string($conn,$_POST['invgst']);
-$invtotalamount=mysqli_real_escape_string($conn,$_POST['invtotalamount']);
-$invoiceperiod=mysqli_real_escape_string($conn,$_POST['invoiceperiod']);
-$ponumber=mysqli_real_escape_string($conn,$_POST['pono']);
-$company =mysqli_real_escape_string($conn, $_POST['invvalid']);
-$invsubmit=mysqli_real_escape_string($conn,$_POST['invsubmit']);
-$inv_id=uniqid();
+auth_require_role(['2']);
 
-if(mysqli_num_rows(mysqli_query($conn,"select * from invoicerecord1 where invoiceno='$invoiceno'"))>0){
-    ?><script>alert ("Invoice Number already present");</script><?php
-}else{
-$sql="insert into invoicerecord1 (inv_id,cktid,invoiceno,invmonth,invdate,invservicecharge,invotc,invgst,invtotalamount,invoiceperiod,ponumber,invvalid,invsubmit) values('$inv_id','$cktid','$invoiceno','$invmonth','$invdate','$invservicecharge','$otc','$invgst','$invtotalamount','$invoiceperiod','$ponumber','$company','$invsubmit')";
-$result=mysqli_query($conn,$sql);
-if($result)
-	{
+if (!is_post()) {
+    redirect('invoicestatus.php');
+}
 
-	$sql1="update porecord1 set invoiceno='$invoiceno',inv_id='$inv_id' where pono='$ponumber'";
-	$result1=mysqli_query($conn,$sql1);
-	}
-if($result1)
-	{
-	header ('location:invoicestatus.php');	
-		
-	}
-	
-	else{
-		die(mysqli_error($conn));
-	}
-	
+require_csrf();
+
+$cktid            = trim($_POST['cktid']            ?? '');
+$invoiceno        = trim($_POST['invoiceno']         ?? '');
+$invmonth         = trim($_POST['invmonth']          ?? '');
+$invdate          = trim($_POST['invdate']           ?? '');
+$invservicecharge = trim($_POST['invservicecharge']  ?? '');
+$otc              = trim($_POST['otc']               ?? '');
+$invgst           = trim($_POST['invgst']            ?? '');
+$invtotalamount   = trim($_POST['invtotalamount']    ?? '');
+$invoiceperiod    = trim($_POST['invoiceperiod']     ?? '');
+$ponumber         = trim($_POST['pono']              ?? '');
+$company          = trim($_POST['invvalid']          ?? '');
+$invsubmit        = trim($_POST['invsubmit']         ?? '');
+$inv_id           = uniqid();
+
+if ($cktid === '' || $invoiceno === '') {
+    flash_set('danger', 'CKT ID and Invoice Number are required.');
+    redirect('invoicestatus.php');
 }
+
+$pdo = db();
+
+// Duplicate invoice number check
+$chk = $pdo->prepare('SELECT COUNT(*) FROM invoicerecord1 WHERE invoiceno = ?');
+$chk->execute([$invoiceno]);
+if ((int) $chk->fetchColumn() > 0) {
+    flash_set('warning', 'Invoice Number already present.');
+    redirect('invoicestatus.php');
 }
-?>
+
+try {
+    $pdo->beginTransaction();
+
+    $pdo->prepare(
+        'INSERT INTO invoicerecord1
+            (inv_id, cktid, invoiceno, invmonth, invdate, invservicecharge, invotc,
+             invgst, invtotalamount, invoiceperiod, ponumber, invvalid, invsubmit)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    )->execute([$inv_id, $cktid, $invoiceno, $invmonth, $invdate, $invservicecharge, $otc,
+                $invgst, $invtotalamount, $invoiceperiod, $ponumber, $company, $invsubmit]);
+
+    $pdo->prepare("UPDATE porecord1 SET invoiceno = ?, inv_id = ? WHERE pono = ?")
+        ->execute([$invoiceno, $inv_id, $ponumber]);
+
+    $pdo->commit();
+
+    audit_log('add_invoice', 'invoicerecord1', $inv_id, ['cktid' => $cktid, 'invoiceno' => $invoiceno]);
+    flash_set('success', 'Invoice added successfully.');
+    redirect('invoicestatus.php');
+
+} catch (\Throwable $e) {
+    $pdo->rollBack();
+    app_log('addinvoicecode error: ' . $e->getMessage());
+    flash_set('danger', 'Failed to add invoice. Please try again.');
+    redirect('invoicestatus.php');
+}

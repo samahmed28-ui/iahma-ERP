@@ -22,6 +22,7 @@ $arrdata=mysqli_fetch_assoc($result1);
 		<div class="card-body">
         
                   <form method="post" action="addpocode.php">
+                  <?= csrf_field() ?>
                      <div class="row">
                      <div class="col-md-6">
                      <label class="sr-only" for="inlineFormInputGroupUsername2"><h6> CKTID :-<span class="text-danger">*</h6></span></label>

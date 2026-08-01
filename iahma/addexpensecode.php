@@ -1,40 +1,53 @@
 <?php
+declare(strict_types=1);
+
 include('authentication.php');
-include('includes/db.php');
-if(isset($_POST['submit']))
-{
-$cktid = mysqli_real_escape_string($conn,$_POST['cktid']);
-$pdate=mysqli_real_escape_string($conn,$_POST['pdate']);
-$pono=mysqli_real_escape_string($conn,$_POST['pono']);
-$particular=mysqli_real_escape_string($conn,$_POST['particular']);
-$amount=mysqli_real_escape_string($conn,$_POST['amount']);
-$mode=mysqli_real_escape_string($conn,$_POST['mode']);
-$image=$_FILES['image'];	
-$filename=$image['name'];
-$fileerror=$image['error'];
-$filepath=$image['tmp_name'];
+auth_require_role(['2']);
 
-if($fileerror==0){
-$destfile='upload-image/'.$filename;
-//echo $destfile;
-move_uploaded_file($filepath,$destfile);
-
-if(mysqli_num_rows(mysqli_query($conn,"select * from payment1 where image='$destfile'"))>0){
-		 ?><script>alert ("Image already present");</script><?php
-	}else{
-	$sql="insert into payment1 (cktid,pono,paymentdate,particular,amount,mode,image) values('$cktid','$pono','$pdate','$particular','$amount','$mode','$destfile')";
-	 $result=mysqli_query($conn,$sql);
-		if($result){
-		
-		header ('location:addexpensestatus.php');
-	
-		}
-		else{
-		die(myswqli_error($conn));
-		}
-	}
+if (!is_post()) {
+    redirect('addexpensestatus.php');
 }
 
-}				 
- 
-?>
+require_csrf();
+
+$cktid      = trim($_POST['cktid']       ?? '');
+$pdate      = trim($_POST['pdate']       ?? '');
+$pono       = trim($_POST['pono']        ?? '');
+$particular = trim($_POST['particular']  ?? '');
+$amount     = trim($_POST['amount']      ?? '');
+$mode       = trim($_POST['mode']        ?? '');
+
+if ($cktid === '') {
+    flash_set('danger', 'CKT ID is required.');
+    redirect('addexpensestatus.php');
+}
+
+if (!isset($_FILES['image'])) {
+    flash_set('danger', 'Expense image is required.');
+    redirect('addexpensestatus.php');
+}
+
+$upload = store_upload($_FILES['image'], ['jpg', 'jpeg', 'png', 'pdf'], 'upload-image');
+if (!$upload['ok']) {
+    flash_set('danger', $upload['error'] ?? 'File upload failed.');
+    redirect('addexpensestatus.php');
+}
+
+$destfile = $upload['path'];
+$pdo = db();
+
+try {
+    $pdo->prepare(
+        'INSERT INTO payment1 (cktid, pono, paymentdate, particular, amount, mode, image)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )->execute([$cktid, $pono, $pdate, $particular, $amount, $mode, $destfile]);
+
+    audit_log('add_expense', 'payment1', $cktid, ['pono' => $pono, 'amount' => $amount]);
+    flash_set('success', 'Expense record added successfully.');
+    redirect('addexpensestatus.php');
+
+} catch (\Throwable $e) {
+    app_log('addexpensecode error: ' . $e->getMessage());
+    flash_set('danger', 'Failed to save expense. Please try again.');
+    redirect('addexpensestatus.php');
+}

@@ -1,40 +1,62 @@
-<?php 
-include('authentication.php');
-include('includes/db.php');
-session_start();
-if(isset($_POST['submit']))
-{
-$cktid =mysqli_real_escape_string($conn,$_POST['cktid']);
-$pono=mysqli_real_escape_string($conn,$_POST['pono']);
-$pdate=mysqli_real_escape_string($conn,$_POST['pdate']);
-$particular=mysqli_real_escape_string($conn,$_POST['particular']);
-$amount=mysqli_real_escape_string($conn,$_POST['amount']);
-$mode=mysqli_real_escape_string($conn,$_POST['mode']);
-$image=$_FILES['image'];
-$npdate=mysqli_real_escape_string($conn,$_POST['npdate']);	
-$npdate=mysqli_real_escape_string($conn,$_POST['npdate']);	
-$filename=$image['name'];
-$fileerror=$image['error'];
-$filepath=$image['tmp_name'];
+<?php
+declare(strict_types=1);
 
-if($fileerror==0){
-    $destfile='upload-image/'.$filename;
-    //echo $destfile;
-    move_uploaded_file($filepath,$destfile);
-    if(mysqli_num_rows(mysqli_query($conn,"select * from payment1 where image='$destfile'"))>0){
-             ?><script>alert ("Image already present");</script><?php
-        }else{
-            $sql11="update operato set npdate='$npdate' where cktid='$cktid' ";
-            $result2 = mysqli_query($conn,$sql11);
-         $sql="insert into payment1 (cktid,pono,paymentdate,particular,amount,mode,image) values('$cktid','$pono','$pdate','$particular','$amount','$mode','$destfile')";
-         $result=mysqli_query($conn,$sql);
-            if($result){
-            header ('location:index.php');
-            }
-            else{
-            die(myswqli_error($conn));
-            }
-        }
-    }
+include('authentication.php');
+auth_require_role(['2']);
+
+if (!is_post()) {
+    redirect('index.php');
 }
-?>
+
+require_csrf();
+
+$cktid     = trim($_POST['cktid']      ?? '');
+$pono      = trim($_POST['pono']       ?? '');
+$pdate     = trim($_POST['pdate']      ?? '');
+$particular = trim($_POST['particular'] ?? '');
+$amount    = trim($_POST['amount']     ?? '');
+$mode      = trim($_POST['mode']       ?? '');
+$npdate    = trim($_POST['npdate']     ?? '');
+
+if ($cktid === '') {
+    flash_set('danger', 'CKT ID is required.');
+    redirect('index.php');
+}
+
+if (!isset($_FILES['image'])) {
+    flash_set('danger', 'Payment image is required.');
+    redirect('index.php');
+}
+
+$upload = store_upload($_FILES['image'], ['jpg', 'jpeg', 'png', 'pdf'], 'upload-image');
+if (!$upload['ok']) {
+    flash_set('danger', $upload['error'] ?? 'File upload failed.');
+    redirect('index.php');
+}
+
+$destfile = $upload['path'];
+$pdo = db();
+
+try {
+    $pdo->beginTransaction();
+
+    $pdo->prepare("UPDATE operato SET npdate = ? WHERE cktid = ?")
+        ->execute([$npdate, $cktid]);
+
+    $pdo->prepare(
+        'INSERT INTO payment1 (cktid, pono, paymentdate, particular, amount, mode, image)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )->execute([$cktid, $pono, $pdate, $particular, $amount, $mode, $destfile]);
+
+    $pdo->commit();
+
+    audit_log('add_payment', 'payment1', $cktid, ['pono' => $pono, 'amount' => $amount]);
+    flash_set('success', 'Payment record added successfully.');
+    redirect('index.php');
+
+} catch (\Throwable $e) {
+    $pdo->rollBack();
+    app_log('addpaymentcode error: ' . $e->getMessage());
+    flash_set('danger', 'Failed to save payment. Please try again.');
+    redirect('index.php');
+}
