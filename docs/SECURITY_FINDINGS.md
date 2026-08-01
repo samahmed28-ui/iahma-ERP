@@ -1,8 +1,18 @@
 # Security Findings
 
-**Status:** Preliminary — full review blocked until source and dump are available.
+**Status:** Preliminary — full review blocked until complete source and dump are available.
 
-## Known from task brief (not yet verified in code)
+## Confirmed in partial upload
+
+| Finding | Risk | Evidence |
+|---------|------|----------|
+| Hard-coded DB credentials in `db.php` | Credential leak in git | `root` / empty password / `localhost` / `progretiontracker` |
+| `die()` with raw MySQLi connect error | Information disclosure | `db.php` |
+| Absolute logout path `/logout.php` | Broken under `/iahma/` subfolder | `navbar-top.php` |
+| CDN dependency for Bootstrap / Font Awesome / Chart.js | Offline XAMPP breakage | `header.php`, `scripts.php` |
+| Unescaped session name in HTML | XSS if name ever attacker-controlled | `sidebar.php`, `navbar-top.php` |
+
+## Known from task brief (not yet verified in application pages)
 
 | Finding | Risk | Planned remediation |
 |---------|------|---------------------|
