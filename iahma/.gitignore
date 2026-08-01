@@ -1,0 +1,13 @@
+# Environment / credentials
+config.local.php
+
+# Runtime storage (keep directory structure)
+storage/logs/*.log
+storage/logs/login_attempts.json
+!storage/logs/.gitkeep
+
+# Editor / OS artefacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
