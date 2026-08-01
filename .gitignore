@@ -1,0 +1,28 @@
+# Local credentials (never commit)
+iahma/config.local.php
+**/config.local.php
+
+# Runtime logs (keep directory via .gitkeep)
+iahma/storage/logs/*
+!iahma/storage/logs/.gitkeep
+
+# Backup snapshots (directory may exist; do not commit contents)
+backups/**
+!backups/.gitkeep
+
+# Composer / vendor if introduced later
+vendor/
+**/vendor/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Optional large archive (keep in repo only if intentionally committed)
+# iahma.zip
+
+# Do NOT ignore progretiontracker.sql — it is the reference dump for installs
