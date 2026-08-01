@@ -50,9 +50,9 @@ $_navName = $_navUser ? e($_navUser['user_name']) : '';
 
         <?php if ($_navUser): ?>
 
-        <!-- Notifications placeholder -->
+        <!-- Notifications -->
         <li class="nav-item d-none d-sm-block">
-            <a class="nav-link px-2" href="#" title="Notifications" aria-label="Notifications">
+            <a class="nav-link px-2" href="<?= url('notifications.php') ?>" title="Notifications" aria-label="Notifications">
                 <i class="bi bi-bell"></i>
             </a>
         </li>
@@ -85,13 +85,8 @@ $_navName = $_navUser ? e($_navUser['user_name']) : '';
                 </li>
                 <li><hr class="dropdown-divider my-1"></li>
                 <li>
-                    <a class="dropdown-item" href="#">
+                    <a class="dropdown-item" href="<?= url('profile.php') ?>">
                         <i class="bi bi-person me-2"></i>Profile
-                    </a>
-                </li>
-                <li>
-                    <a class="dropdown-item" href="#">
-                        <i class="bi bi-clock-history me-2"></i>Activity Log
                     </a>
                 </li>
                 <li><hr class="dropdown-divider my-1"></li>

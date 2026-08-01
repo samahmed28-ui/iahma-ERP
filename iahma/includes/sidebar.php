@@ -220,9 +220,13 @@ $_show = static function (array $pages) use ($_sidePage): string {
                      Shared — Profile (all roles)
                      ====================================================== -->
                 <div class="sb-sidenav-menu-heading">Account</div>
-                <a class="nav-link" href="#">
+                <a class="nav-link <?= $_active(['profile.php']) ?>" href="<?= url('profile.php') ?>">
                     <div class="sb-nav-link-icon"><i class="bi bi-person-circle"></i></div>
                     Profile
+                </a>
+                <a class="nav-link <?= $_active(['notifications.php']) ?>" href="<?= url('notifications.php') ?>">
+                    <div class="sb-nav-link-icon"><i class="bi bi-bell"></i></div>
+                    Notifications
                 </a>
 
             </div>
