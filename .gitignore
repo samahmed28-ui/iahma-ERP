@@ -1,0 +1,40 @@
+# Local / environment configuration (never commit secrets)
+.env
+.env.local
+config.local.php
+includes/config.local.php
+**/config.local.php
+
+# Composer (if introduced later)
+/vendor/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Runtime / logs
+*.log
+logs/
+tmp/
+cache/
+
+# Backups may contain production data — keep structure only by default
+backups/**
+!backups/.gitkeep
+!backups/README.md
+
+# Uploaded customer documents (preserve locally; do not push production files)
+iahma/uploads/**
+!iahma/uploads/.gitkeep
+iahma/**/uploads/**
+**/customer_docs/**
+**/expense_docs/**
+**/invoice_files/**
+**/po_files/**
+
+# PHPUnit / coverage (if added)
+.phpunit.result.cache
+coverage/
