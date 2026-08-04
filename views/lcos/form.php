@@ -99,15 +99,15 @@ $cityLabel = (string) ($address['city_name'] ?? $old['city_other'] ?? 'Selected 
     <strong>Possible duplicates found.</strong> Review the matching records below. Tick “Confirm duplicate” to save anyway.
     <div class="table-responsive mt-2">
         <table class="table table-sm table-bordered bg-white mb-0">
-            <thead><tr><th>Code</th><th>Company</th><th>Mobile</th><th>Email</th><th>Status</th></tr></thead>
+            <thead><tr><th>Code</th><th>Company</th><th>Owner</th><th>Mobile</th><th>Email</th></tr></thead>
             <tbody>
             <?php foreach ($duplicates as $dup): ?>
                 <tr>
                     <td><a href="<?= e(base_url('lcos/view/' . $dup['id'])) ?>" target="_blank"><?= e($dup['lco_code'] ?? '') ?></a></td>
                     <td><?= e($dup['company_name'] ?? '') ?></td>
+                    <td><?= e($dup['owner_name'] ?? '') ?></td>
                     <td><?= e($dup['primary_mobile'] ?? '') ?></td>
                     <td><?= e($dup['email'] ?? '') ?></td>
-                    <td><?= e($dup['status_name'] ?? '') ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
