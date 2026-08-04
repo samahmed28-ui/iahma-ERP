@@ -21,7 +21,10 @@ $buildPageUrl = static function (int $p) use ($queryBase): string {
         <p class="text-muted mb-0"><?= e((string) $total) ?> record<?= $total === 1 ? '' : 's' ?> found</p>
     </div>
     <?php if (can('lco.create')): ?>
-    <a href="<?= e(base_url('lcos/create')) ?>" class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i>Add LCO</a>
+    <div class="d-flex gap-2">
+        <a href="<?= e(base_url('lcos/quick-add')) ?>" class="btn btn-primary"><i class="fa-solid fa-phone-volume me-1"></i>Quick Add (First Call)</a>
+        <a href="<?= e(base_url('lcos/full-create')) ?>" class="btn btn-outline-primary"><i class="fa-solid fa-file-circle-plus me-1"></i>Full Form</a>
+    </div>
     <?php endif; ?>
 </div>
 
@@ -126,6 +129,14 @@ $buildPageUrl = static function (int $p) use ($queryBase): string {
                 </select>
             </div>
             <div class="col-md-3">
+                <label class="form-label">Info stage</label>
+                <select name="profile_stage" class="form-select">
+                    <option value="">All stages</option>
+                    <option value="basic" <?= (string) ($f['profile_stage'] ?? '') === 'basic' ? 'selected' : '' ?>>Basic (first call only)</option>
+                    <option value="detailed" <?= (string) ($f['profile_stage'] ?? '') === 'detailed' ? 'selected' : '' ?>>Detailed (complete)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
                 <label class="form-label">Created by</label>
                 <select name="created_by" class="form-select">
                     <option value="">Anyone</option>
@@ -194,6 +205,7 @@ $buildPageUrl = static function (int $p) use ($queryBase): string {
                     <th>Owner</th>
                     <th>Mobile</th>
                     <th>Status</th>
+                    <th>Stage</th>
                     <th>Verification</th>
                     <th>State</th>
                     <th>District</th>
@@ -217,6 +229,13 @@ $buildPageUrl = static function (int $p) use ($queryBase): string {
                         <?php endif; ?>
                     </td>
                     <td><?= status_badge((string) ($row['status_name'] ?? '—'), $row['status_color'] ?? null) ?></td>
+                    <td>
+                        <?php if (($row['profile_stage'] ?? 'detailed') === 'basic'): ?>
+                            <span class="badge text-bg-info">Basic</span>
+                        <?php else: ?>
+                            <span class="badge text-bg-success">Detailed</span>
+                        <?php endif; ?>
+                    </td>
                     <td>
                         <?php
                         $vs = (string) ($row['verification_status'] ?? 'pending');

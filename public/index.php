@@ -47,6 +47,9 @@ $router->get('/dashboard', [DashboardController::class, 'index']);
 
 $router->get('/lcos', [LcoController::class, 'index']);
 $router->get('/lcos/create', [LcoController::class, 'create']);
+$router->get('/lcos/quick-add', [LcoController::class, 'quickAdd']);
+$router->post('/lcos/quick-store', [LcoController::class, 'storeQuick']);
+$router->get('/lcos/full-create', [LcoController::class, 'createFullForm']);
 $router->post('/lcos/store', [LcoController::class, 'store']);
 $router->get('/lcos/view/{id}', [LcoController::class, 'show']);
 $router->get('/lcos/edit/{id}', [LcoController::class, 'edit']);

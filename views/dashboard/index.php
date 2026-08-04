@@ -32,7 +32,10 @@ mkChart('chartMonthly','line'," . json_encode($charts['monthly']) . ");
         <p class="text-muted mb-0">Live figures from the LCO database</p>
     </div>
     <?php if (can('lco.create')): ?>
-    <a href="<?= e(base_url('lcos/create')) ?>" class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i>Add LCO</a>
+    <div class="d-flex gap-2">
+        <a href="<?= e(base_url('lcos/quick-add')) ?>" class="btn btn-primary"><i class="fa-solid fa-phone-volume me-1"></i>Quick Add</a>
+        <a href="<?= e(base_url('lcos?profile_stage=basic')) ?>" class="btn btn-outline-secondary">Basic pending</a>
+    </div>
     <?php endif; ?>
 </div>
 

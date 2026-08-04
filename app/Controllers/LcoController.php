@@ -50,6 +50,7 @@ final class LcoController
             'updated_from' => input('updated_from'),
             'updated_to' => input('updated_to'),
             'show_deleted' => input('show_deleted'),
+            'profile_stage' => input('profile_stage'),
         ];
 
         if (Auth::instance()->roleSlug() === 'data_entry') {
@@ -78,6 +79,211 @@ final class LcoController
     public function create(): void
     {
         AuthMiddleware::handle('lco.create');
+        // Default entry point is quick first-call form
+        redirect('lcos/quick-add');
+    }
+
+    public function quickAdd(): void
+    {
+        AuthMiddleware::handle('lco.create');
+        view('lcos/quick_add', array_merge($this->formData(), [
+            'title' => 'Quick Add LCO (First Call)',
+            'duplicates' => [],
+            'old' => $_SESSION['_old'] ?? [],
+        ]));
+        unset($_SESSION['_old']);
+    }
+
+    public function storeQuick(): void
+    {
+        AuthMiddleware::handle('lco.create');
+        Csrf::requireValid();
+
+        $company = trim((string) input('company_name', ''));
+        $contact = trim((string) input('contact_name', ''));
+        $mobile = preg_replace('/\s+/', '', (string) input('primary_mobile', ''));
+        $whatsapp = preg_replace('/\s+/', '', (string) input('whatsapp_number', ''));
+        $pincode = trim((string) input('pincode', ''));
+        $locality = trim((string) input('locality', ''));
+        $remarks = trim((string) input('remarks', ''));
+        $serviceAreaId = (int) input('service_area_id', 0);
+        $newAreaName = trim((string) input('new_area_name', ''));
+        $interestedServices = $_POST['service_ids'] ?? [];
+
+        $v = new Validator([
+            'company_name' => $company,
+            'contact_name' => $contact,
+            'primary_mobile' => $mobile,
+            'whatsapp_number' => $whatsapp,
+            'pincode' => $pincode,
+        ]);
+        $v->required('company_name', 'LCO / company name')
+            ->required('contact_name', 'Contact person name')
+            ->required('primary_mobile', 'Mobile number')
+            ->mobile('primary_mobile', 'Mobile number', false)
+            ->mobile('whatsapp_number', 'WhatsApp number')
+            ->required('pincode', 'PIN code')
+            ->pincode('pincode', 'PIN code', false);
+
+        $errors = array_values($v->errors());
+        if ($serviceAreaId <= 0 && $newAreaName === '') {
+            $errors[] = 'Select a service area or enter a new area name.';
+        }
+        if ($errors) {
+            $_SESSION['_old'] = $_POST;
+            flash('error', implode(' ', $errors));
+            redirect('lcos/quick-add');
+        }
+
+        // Resolve / create service area
+        if ($serviceAreaId <= 0 && $newAreaName !== '') {
+            $pinRow = db()->prepare('SELECT state_id, district_id, city_id FROM pincodes WHERE pincode = :p LIMIT 1');
+            $pinRow->execute(['p' => $pincode]);
+            $pin = $pinRow->fetch() ?: [];
+            $serviceAreaId = $this->masters->insertSimple('service_areas', [
+                'area_name' => $newAreaName,
+                'area_type_id' => null,
+                'city_id' => $pin['city_id'] ?? null,
+                'district_id' => $pin['district_id'] ?? null,
+                'state_id' => $pin['state_id'] ?? (input('state_id') ?: null),
+                'pincode' => $pincode,
+                'status' => 'active',
+                'notes' => 'Created from first-call quick add',
+                'created_by' => Auth::instance()->id(),
+            ]);
+        }
+
+        $pinMeta = db()->prepare('SELECT state_id, district_id, city_id FROM pincodes WHERE pincode = :p LIMIT 1');
+        $pinMeta->execute(['p' => $pincode]);
+        $pinInfo = $pinMeta->fetch() ?: [];
+
+        $leadStatus = (int) db()->query("SELECT id FROM lco_statuses WHERE slug='lead' LIMIT 1")->fetchColumn();
+        $uid = (int) Auth::instance()->id();
+
+        $payload = [
+            'basic' => [
+                'company_name' => $company,
+                'legal_name' => '',
+                'owner_name' => $contact,
+                'primary_contact_name' => $contact,
+                'contact_designation' => trim((string) input('contact_designation', '')) ?: 'Contact',
+                'primary_mobile' => $mobile,
+                'alternate_mobile' => '',
+                'whatsapp_number' => $whatsapp ?: $mobile,
+                'landline_number' => '',
+                'email' => trim((string) input('email', '')),
+                'alternate_email' => '',
+                'website' => '',
+                'preferred_communication' => $whatsapp ? 'whatsapp' : 'mobile',
+                'operator_type' => input('operator_type') ?: 'independent_lco',
+                'mso_id' => null,
+                'isp_id' => null,
+                'mso_name_other' => '',
+                'isp_name_other' => '',
+                'status_id' => $leadStatus ?: null,
+                'status_reason' => 'First call – basic information only',
+                'verification_status' => 'pending',
+                'risk_level' => 'low',
+                'priority' => input('priority') ?: 'normal',
+                'assigned_to' => $uid,
+                'remarks' => trim($remarks . "\n[First-call basic record – detailed info pending]"),
+                'profile_stage' => 'basic',
+            ],
+            'address' => [
+                'address_line1' => 'Address pending (first call)',
+                'address_line2' => '',
+                'landmark' => '',
+                'locality' => $locality,
+                'village_town' => '',
+                'city_id' => $pinInfo['city_id'] ?? (input('city_id') ?: null),
+                'city_other' => '',
+                'block_name' => '',
+                'district_id' => $pinInfo['district_id'] ?? (input('district_id') ?: null),
+                'district_other' => '',
+                'state_id' => $pinInfo['state_id'] ?? (input('state_id') ?: null),
+                'state_other' => '',
+                'pincode' => $pincode,
+                'country' => 'India',
+                'latitude' => '',
+                'longitude' => '',
+                'maps_url' => '',
+            ],
+            'business' => [
+                'business_type_id' => null, 'year_started' => null, 'gst_registered' => 0,
+                'gstin' => '', 'pan' => '', 'tan' => '', 'udyam_number' => '',
+                'lco_registration_number' => '', 'postal_registration_number' => '',
+                'registration_authority' => '', 'registration_date' => null, 'registration_expiry' => null,
+                'licence_number' => '', 'licence_issue_date' => null, 'licence_expiry_date' => null,
+                'billing_name' => '', 'billing_address' => '',
+                'bank_account_name' => '', 'bank_name' => '', 'bank_account_number' => '',
+                'bank_ifsc' => '', 'bank_branch' => '',
+            ],
+            'network' => [
+                'headend_name' => '', 'network_type' => null,
+                'est_cable_subscribers' => 0, 'est_broadband_subscribers' => 0, 'est_total_subscribers' => 0,
+                'active_connections' => 0, 'inactive_connections' => 0, 'employee_count' => 0, 'field_teams' => 0,
+                'office_opening_time' => null, 'office_closing_time' => null,
+                'emergency_contact' => '', 'service_support_number' => '',
+                'billing_cycle' => '', 'collection_method' => '', 'monthly_turnover_range' => '', 'remarks' => '',
+            ],
+            'contacts' => [[
+                'name' => $contact,
+                'designation' => trim((string) input('contact_designation', '')) ?: 'Contact',
+                'department' => '',
+                'primary_mobile' => $mobile,
+                'alternate_mobile' => '',
+                'whatsapp_number' => $whatsapp ?: $mobile,
+                'email' => trim((string) input('email', '')),
+                'address' => '',
+                'contact_type' => 'owner',
+                'is_primary' => 1,
+                'is_active' => 1,
+                'notes' => 'Captured on first call',
+            ]],
+            'service_areas' => [[
+                'service_area_id' => $serviceAreaId,
+                'is_primary' => 1,
+                'service_start_date' => '',
+                'approx_subscribers' => (int) input('approx_subscribers', 0),
+                'is_active' => 1,
+                'notes' => 'From first call',
+                'services' => $interestedServices,
+            ]],
+            'services' => $interestedServices,
+        ];
+
+        $duplicates = $this->lcos->findDuplicates(array_merge($payload['basic'], $payload['address']));
+        if ($duplicates && empty($_POST['confirm_duplicate'])) {
+            $_SESSION['_old'] = $_POST;
+            view('lcos/quick_add', array_merge($this->formData(), [
+                'title' => 'Quick Add LCO (First Call)',
+                'duplicates' => $duplicates,
+                'old' => $_POST,
+            ]));
+            return;
+        }
+
+        try {
+            $id = $this->lcos->createFull($payload, $uid);
+            $lco = $this->lcos->find($id);
+            AuditLog::write('lco_create', 'lco', (string) $id, null, [
+                'lco_code' => $lco['lco_code'],
+                'profile_stage' => 'basic',
+                'source' => 'quick_add',
+            ]);
+            unset($_SESSION['_old']);
+            flash('success', 'Basic LCO saved: ' . $lco['lco_code'] . '. Detailed business info can be added later.');
+            redirect('lcos/view/' . $id);
+        } catch (\Throwable $e) {
+            $_SESSION['_old'] = $_POST;
+            flash('error', 'Could not save. ' . (config('app.debug') ? $e->getMessage() : 'Please try again.'));
+            redirect('lcos/quick-add');
+        }
+    }
+
+    public function createFullForm(): void
+    {
+        AuthMiddleware::handle('lco.create');
         $this->renderForm();
     }
 
@@ -86,19 +292,20 @@ final class LcoController
         AuthMiddleware::handle('lco.create');
         Csrf::requireValid();
         $payload = $this->collectPayload();
+        $payload['basic']['profile_stage'] = 'detailed';
         $errors = $this->validatePayload($payload);
         $duplicates = $this->lcos->findDuplicates(array_merge($payload['basic'], $payload['business'], $payload['address']));
 
         if ($errors) {
             $_SESSION['_old'] = $_POST;
             flash('error', implode(' ', $errors));
-            redirect('lcos/create');
+            redirect('lcos/full-create');
         }
 
         if ($duplicates && empty($_POST['confirm_duplicate'])) {
             $_SESSION['_old'] = $_POST;
             view('lcos/form', array_merge($this->formData(), [
-                'title' => 'Add LCO',
+                'title' => 'Add Full LCO Details',
                 'mode' => 'create',
                 'lco' => null,
                 'duplicates' => $duplicates,
@@ -110,14 +317,14 @@ final class LcoController
         try {
             $id = $this->lcos->createFull($payload, (int) Auth::instance()->id());
             $lco = $this->lcos->find($id);
-            AuditLog::write('lco_create', 'lco', (string) $id, null, ['lco_code' => $lco['lco_code']]);
+            AuditLog::write('lco_create', 'lco', (string) $id, null, ['lco_code' => $lco['lco_code'], 'profile_stage' => 'detailed']);
             unset($_SESSION['_old']);
             flash('success', 'LCO created successfully. Code: ' . $lco['lco_code']);
             redirect('lcos/view/' . $id);
         } catch (\Throwable $e) {
             $_SESSION['_old'] = $_POST;
             flash('error', 'Failed to save LCO. ' . (config('app.debug') ? $e->getMessage() : 'Please try again.'));
-            redirect('lcos/create');
+            redirect('lcos/full-create');
         }
     }
 
@@ -143,6 +350,8 @@ final class LcoController
         $this->assertCanEdit($lco);
 
         $payload = $this->collectPayload();
+        // Completing/editing via full form marks the record as detailed
+        $payload['basic']['profile_stage'] = 'detailed';
         $errors = $this->validatePayload($payload);
         if ($errors) {
             flash('error', implode(' ', $errors));
@@ -307,7 +516,7 @@ final class LcoController
     {
         $id = $lco['id'] ?? null;
         view('lcos/form', array_merge($this->formData(), [
-            'title' => $lco ? 'Edit LCO' : 'Add LCO',
+            'title' => $lco ? ((($lco['profile_stage'] ?? '') === 'basic') ? 'Complete LCO Details' : 'Edit LCO') : 'Add Full LCO Details',
             'mode' => $lco ? 'edit' : 'create',
             'lco' => $lco,
             'address' => $id ? $this->lcos->getAddress((int) $id) : null,

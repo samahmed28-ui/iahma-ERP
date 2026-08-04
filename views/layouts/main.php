@@ -40,7 +40,8 @@ function nav_active(string $prefix, string $current): string {
             <a class="nav-link <?= nav_active('lcos', $current) ?>" href="<?= e(base_url('lcos')) ?>"><i class="fa-solid fa-building"></i> LCOs</a>
             <?php endif; ?>
             <?php if (can('lco.create')): ?>
-            <a class="nav-link" href="<?= e(base_url('lcos/create')) ?>"><i class="fa-solid fa-plus"></i> Add LCO</a>
+            <a class="nav-link <?= nav_active('lcos/quick-add', $current) ?>" href="<?= e(base_url('lcos/quick-add')) ?>"><i class="fa-solid fa-phone-volume"></i> Quick Add (First Call)</a>
+            <a class="nav-link <?= nav_active('lcos/full-create', $current) ?>" href="<?= e(base_url('lcos/full-create')) ?>"><i class="fa-solid fa-file-circle-plus"></i> Full LCO Form</a>
             <?php endif; ?>
             <?php if (can('followup.manage')): ?>
             <a class="nav-link <?= nav_active('followups', $current) ?>" href="<?= e(base_url('followups')) ?>"><i class="fa-solid fa-phone"></i> Follow-ups</a>

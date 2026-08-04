@@ -32,6 +32,7 @@ $val = static function (string $key, mixed $fallback = '') use ($old, $lco, $add
 $action = $isEdit
     ? base_url('lcos/update/' . (int) ($lco['id'] ?? 0))
     : base_url('lcos/store');
+$isBasicProfile = $isEdit && (($lco['profile_stage'] ?? '') === 'basic');
 
 $operatorTypes = [
     'independent_lco' => 'Independent LCO',
@@ -88,11 +89,25 @@ $cityLabel = (string) ($address['city_name'] ?? $old['city_other'] ?? 'Selected 
 ?>
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
     <div>
-        <h1 class="h3 mb-0"><?= e($isEdit ? 'Edit LCO' : 'Add LCO') ?></h1>
-        <p class="text-muted mb-0"><?= $isEdit ? e((string) ($lco['lco_code'] ?? '')) : 'Create a new local cable operator record' ?></p>
+        <h1 class="h3 mb-0"><?= e($title ?? ($isEdit ? 'Edit LCO' : 'Add Full LCO Details')) ?></h1>
+        <p class="text-muted mb-0">
+            <?php if ($isBasicProfile): ?>
+                <?= e((string) ($lco['lco_code'] ?? '')) ?> — Part 2: business / registration / network details complete karein
+            <?php elseif ($isEdit): ?>
+                <?= e((string) ($lco['lco_code'] ?? '')) ?>
+            <?php else: ?>
+                Full detailed LCO form. First call ke liye <a href="<?= e(base_url('lcos/quick-add')) ?>">Quick Add</a> use karein.
+            <?php endif; ?>
+        </p>
     </div>
     <a href="<?= e(base_url('lcos')) ?>" class="btn btn-outline-secondary">Back to list</a>
 </div>
+
+<?php if ($isBasicProfile): ?>
+<div class="alert alert-info">
+    Yeh record pehle first-call (basic) stage mein save hua tha. Is form ko save karne par yeh <strong>Detailed</strong> stage mein chala jayega.
+</div>
+<?php endif; ?>
 
 <?php if ($duplicates): ?>
 <div class="alert alert-warning">

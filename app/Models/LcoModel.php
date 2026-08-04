@@ -245,6 +245,10 @@ final class LcoModel extends BaseModel
             $params['uid'] = (int) $filters['user_id'];
             $params['uid2'] = (int) $filters['user_id'];
         }
+        if (!empty($filters['profile_stage']) && in_array($filters['profile_stage'], ['basic', 'detailed'], true)) {
+            $where[] = 'l.profile_stage = :profile_stage';
+            $params['profile_stage'] = $filters['profile_stage'];
+        }
 
         $whereSql = implode(' AND ', $where);
         $countStmt = $this->db->prepare(
@@ -260,8 +264,9 @@ final class LcoModel extends BaseModel
         $total = (int) $countStmt->fetchColumn();
 
         $offset = max(0, ($page - 1) * $perPage);
+
         $sql = "SELECT l.id, l.lco_code, l.company_name, l.owner_name, l.primary_mobile, l.verification_status,
-                       l.updated_at, st.name AS status_name, st.color AS status_color,
+                       l.profile_stage, l.updated_at, st.name AS status_name, st.color AS status_color,
                        s.name AS state_name, d.name AS district_name, c.name AS city_name,
                        n.est_total_subscribers,
                        (SELECT sa.area_name FROM lco_service_areas lsa
@@ -364,16 +369,19 @@ final class LcoModel extends BaseModel
                     primary_mobile, alternate_mobile, whatsapp_number, landline_number, email, alternate_email,
                     website, preferred_communication, operator_type, mso_id, isp_id, mso_name_other, isp_name_other,
                     status_id, status_reason, status_changed_at, status_changed_by, verification_status,
-                    risk_level, priority, assigned_to, remarks, created_by, updated_by
+                    risk_level, priority, assigned_to, remarks, profile_stage, details_completed_at,
+                    created_by, updated_by
                  ) VALUES (
                     :lco_code, :company_name, :legal_name, :owner_name, :primary_contact_name, :contact_designation,
                     :primary_mobile, :alternate_mobile, :whatsapp_number, :landline_number, :email, :alternate_email,
                     :website, :preferred_communication, :operator_type, :mso_id, :isp_id, :mso_name_other, :isp_name_other,
                     :status_id, :status_reason, NOW(), :status_changed_by, :verification_status,
-                    :risk_level, :priority, :assigned_to, :remarks, :created_by, :updated_by
+                    :risk_level, :priority, :assigned_to, :remarks, :profile_stage, :details_completed_at,
+                    :created_by, :updated_by
                  )'
             );
             $basic = $payload['basic'];
+            $stage = ($basic['profile_stage'] ?? 'detailed') === 'basic' ? 'basic' : 'detailed';
             $stmt->execute([
                 'lco_code' => $code,
                 'company_name' => $basic['company_name'],
@@ -402,14 +410,38 @@ final class LcoModel extends BaseModel
                 'priority' => $basic['priority'] ?: 'normal',
                 'assigned_to' => $basic['assigned_to'] ?: $userId,
                 'remarks' => $basic['remarks'] ?: null,
+                'profile_stage' => $stage,
+                'details_completed_at' => $stage === 'detailed' ? date('Y-m-d H:i:s') : null,
                 'created_by' => $userId,
                 'updated_by' => $userId,
             ]);
             $lcoId = (int) $this->db->lastInsertId();
 
             $this->saveAddress($lcoId, $payload['address']);
-            $this->saveBusiness($lcoId, $payload['business']);
-            $this->saveNetwork($lcoId, $payload['network']);
+            if ($stage === 'detailed' || !empty($payload['save_business'])) {
+                $this->saveBusiness($lcoId, $payload['business'] ?? []);
+                $this->saveNetwork($lcoId, $payload['network'] ?? []);
+            } else {
+                // Minimal related rows so profile pages do not break
+                $this->saveBusiness($lcoId, $payload['business'] ?? [
+                    'business_type_id' => null, 'year_started' => null, 'gst_registered' => 0,
+                    'gstin' => '', 'pan' => '', 'tan' => '', 'udyam_number' => '',
+                    'lco_registration_number' => '', 'postal_registration_number' => '',
+                    'registration_authority' => '', 'registration_date' => null, 'registration_expiry' => null,
+                    'licence_number' => '', 'licence_issue_date' => null, 'licence_expiry_date' => null,
+                    'billing_name' => '', 'billing_address' => '',
+                    'bank_account_name' => '', 'bank_name' => '', 'bank_account_number' => '',
+                    'bank_ifsc' => '', 'bank_branch' => '',
+                ]);
+                $this->saveNetwork($lcoId, $payload['network'] ?? [
+                    'headend_name' => '', 'network_type' => null,
+                    'est_cable_subscribers' => 0, 'est_broadband_subscribers' => 0, 'est_total_subscribers' => 0,
+                    'active_connections' => 0, 'inactive_connections' => 0, 'employee_count' => 0, 'field_teams' => 0,
+                    'office_opening_time' => null, 'office_closing_time' => null,
+                    'emergency_contact' => '', 'service_support_number' => '',
+                    'billing_cycle' => '', 'collection_method' => '', 'monthly_turnover_range' => '', 'remarks' => '',
+                ]);
+            }
             $this->syncContacts($lcoId, $payload['contacts'] ?? []);
             $this->syncServiceAreas($lcoId, $payload['service_areas'] ?? []);
             $this->syncServices($lcoId, $payload['services'] ?? []);
@@ -444,6 +476,7 @@ final class LcoModel extends BaseModel
         $this->db->beginTransaction();
         try {
             $basic = $payload['basic'];
+            $markDetailed = ($payload['basic']['profile_stage'] ?? 'detailed') !== 'basic';
             $stmt = $this->db->prepare(
                 'UPDATE lcos SET
                     company_name=:company_name, legal_name=:legal_name, owner_name=:owner_name,
@@ -452,6 +485,11 @@ final class LcoModel extends BaseModel
                     landline_number=:landline_number, email=:email, alternate_email=:alternate_email, website=:website,
                     preferred_communication=:preferred_communication, operator_type=:operator_type,
                     mso_id=:mso_id, isp_id=:isp_id, mso_name_other=:mso_name_other, isp_name_other=:isp_name_other,
+                    profile_stage=:profile_stage,
+                    details_completed_at=CASE
+                        WHEN :mark_detailed = 1 AND (details_completed_at IS NULL OR profile_stage = \'basic\') THEN NOW()
+                        ELSE details_completed_at
+                    END,
                     verification_status=:verification_status, risk_level=:risk_level, priority=:priority,
                     assigned_to=:assigned_to, remarks=:remarks, updated_by=:updated_by
                  WHERE id = :id'
@@ -475,6 +513,8 @@ final class LcoModel extends BaseModel
                 'isp_id' => $basic['isp_id'] ?: null,
                 'mso_name_other' => $basic['mso_name_other'] ?: null,
                 'isp_name_other' => $basic['isp_name_other'] ?: null,
+                'profile_stage' => $markDetailed ? 'detailed' : 'basic',
+                'mark_detailed' => $markDetailed ? 1 : 0,
                 'verification_status' => $basic['verification_status'] ?: 'pending',
                 'risk_level' => $basic['risk_level'] ?: 'low',
                 'priority' => $basic['priority'] ?: 'normal',

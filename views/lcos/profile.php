@@ -23,6 +23,11 @@ $wa = preg_replace('/\D+/', '', (string) ($lco['whatsapp_number'] ?? $lco['prima
         <h1 class="h3 mb-1"><?= e($lco['company_name'] ?? '') ?></h1>
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <?= status_badge((string) ($lco['status_name'] ?? '—'), $lco['status_color'] ?? null) ?>
+            <?php if (($lco['profile_stage'] ?? 'detailed') === 'basic'): ?>
+                <span class="badge text-bg-info">Basic info only</span>
+            <?php else: ?>
+                <span class="badge text-bg-success">Detailed profile</span>
+            <?php endif; ?>
             <span class="badge text-bg-<?= e(($lco['verification_status'] ?? '') === 'verified' ? 'success' : (($lco['verification_status'] ?? '') === 'rejected' ? 'danger' : 'warning')) ?>">
                 <?= e(ucfirst((string) ($lco['verification_status'] ?? 'pending'))) ?>
             </span>
@@ -34,11 +39,28 @@ $wa = preg_replace('/\D+/', '', (string) ($lco['whatsapp_number'] ?? $lco['prima
         <?php if ($nextId): ?><a class="btn btn-outline-secondary btn-sm" href="<?= e(base_url('lcos/view/' . $nextId)) ?>"><i class="fa-solid fa-chevron-right"></i></a><?php endif; ?>
         <a class="btn btn-outline-secondary btn-sm" href="<?= e(base_url('lcos/print/' . $id)) ?>" target="_blank"><i class="fa-solid fa-print me-1"></i>Print</a>
         <?php if (can('lco.edit')): ?>
-        <a class="btn btn-primary btn-sm" href="<?= e(base_url('lcos/edit/' . $id)) ?>"><i class="fa-solid fa-pen me-1"></i>Edit</a>
+        <a class="btn btn-primary btn-sm" href="<?= e(base_url('lcos/edit/' . $id)) ?>">
+            <i class="fa-solid fa-pen me-1"></i><?= ($lco['profile_stage'] ?? '') === 'basic' ? 'Complete details' : 'Edit' ?>
+        </a>
         <?php endif; ?>
         <a class="btn btn-outline-secondary btn-sm" href="<?= e(base_url('lcos')) ?>">Back</a>
     </div>
 </div>
+
+<?php if (($lco['profile_stage'] ?? 'detailed') === 'basic'): ?>
+<div class="alert alert-warning no-print">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <strong>Part 1 complete — basic / first-call information only.</strong><br>
+            Registration, GST/PAN, network, documents aur baaki business details abhi pending hain.
+            Jab is LCO ke saath business/service confirm ho, tab Part 2 details fill karein.
+        </div>
+        <?php if (can('lco.edit')): ?>
+        <a class="btn btn-warning" href="<?= e(base_url('lcos/edit/' . $id)) ?>"><i class="fa-solid fa-clipboard-list me-1"></i>Complete remaining details</a>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <ul class="nav nav-tabs mb-3" role="tablist">
     <?php
