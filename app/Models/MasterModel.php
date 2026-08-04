@@ -76,32 +76,69 @@ final class MasterModel extends BaseModel
         return $this->db->query('SELECT * FROM followup_types WHERE is_active = 1 ORDER BY sort_order')->fetchAll();
     }
 
-    public function serviceAreas(string $search = ''): array
+    public function serviceAreas(string $search = '', ?string $pincode = null): array
     {
+        $where = ['sa.is_deleted = 0'];
+        $params = [];
+
         if ($search !== '') {
-            $stmt = $this->db->prepare(
-                'SELECT sa.*, s.name AS state_name, d.name AS district_name, c.name AS city_name, at.name AS area_type_name
-                 FROM service_areas sa
-                 LEFT JOIN states s ON s.id = sa.state_id
-                 LEFT JOIN districts d ON d.id = sa.district_id
-                 LEFT JOIN cities c ON c.id = sa.city_id
-                 LEFT JOIN area_types at ON at.id = sa.area_type_id
-                 WHERE sa.is_deleted = 0 AND (sa.area_name LIKE :q OR sa.pincode LIKE :q2)
-                 ORDER BY sa.area_name LIMIT 100'
-            );
-            $q = '%' . $search . '%';
-            $stmt->execute(['q' => $q, 'q2' => $q]);
+            $where[] = '(sa.area_name LIKE :q OR sa.pincode LIKE :q2)';
+            $params['q'] = '%' . $search . '%';
+            $params['q2'] = '%' . $search . '%';
+        }
+
+        if ($pincode !== null && $pincode !== '') {
+            $where[] = '(sa.pincode = :pin OR EXISTS (
+                SELECT 1 FROM lco_service_areas lsa
+                JOIN lcos l ON l.id = lsa.lco_id AND l.is_deleted = 0
+                JOIN lco_addresses a ON a.lco_id = l.id
+                WHERE lsa.service_area_id = sa.id AND a.pincode = :pin2
+            ))';
+            $params['pin'] = $pincode;
+            $params['pin2'] = $pincode;
+        }
+
+        $sql = 'SELECT sa.*, s.name AS state_name, d.name AS district_name, c.name AS city_name, at.name AS area_type_name,
+                       (SELECT COUNT(DISTINCT lsa2.lco_id)
+                        FROM lco_service_areas lsa2
+                        JOIN lcos l2 ON l2.id = lsa2.lco_id AND l2.is_deleted = 0
+                        WHERE lsa2.service_area_id = sa.id) AS lco_count
+                FROM service_areas sa
+                LEFT JOIN states s ON s.id = sa.state_id
+                LEFT JOIN districts d ON d.id = sa.district_id
+                LEFT JOIN cities c ON c.id = sa.city_id
+                LEFT JOIN area_types at ON at.id = sa.area_type_id
+                WHERE ' . implode(' AND ', $where) . '
+                ORDER BY sa.area_name LIMIT 500';
+
+        if ($params) {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
             return $stmt->fetchAll();
         }
-        return $this->db->query(
-            'SELECT sa.*, s.name AS state_name, d.name AS district_name, c.name AS city_name, at.name AS area_type_name
-             FROM service_areas sa
-             LEFT JOIN states s ON s.id = sa.state_id
-             LEFT JOIN districts d ON d.id = sa.district_id
-             LEFT JOIN cities c ON c.id = sa.city_id
-             LEFT JOIN area_types at ON at.id = sa.area_type_id
-             WHERE sa.is_deleted = 0 ORDER BY sa.area_name LIMIT 500'
-        )->fetchAll();
+
+        return $this->db->query($sql)->fetchAll();
+    }
+
+    public function searchPincodes(string $q = ''): array
+    {
+        $sql = "SELECT pincode, COUNT(*) AS lco_count FROM (
+                    SELECT a.pincode FROM lco_addresses a
+                    JOIN lcos l ON l.id = a.lco_id AND l.is_deleted = 0
+                    WHERE a.pincode IS NOT NULL AND a.pincode <> ''
+                    UNION ALL
+                    SELECT p.pincode FROM pincodes p WHERE p.is_active = 1 AND p.pincode IS NOT NULL
+                ) x
+                WHERE 1=1";
+        $params = [];
+        if ($q !== '') {
+            $sql .= ' AND pincode LIKE :q';
+            $params['q'] = $q . '%';
+        }
+        $sql .= ' GROUP BY pincode ORDER BY pincode ASC LIMIT 50';
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
     }
 
     public function insertSimple(string $table, array $data): int

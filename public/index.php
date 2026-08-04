@@ -65,6 +65,8 @@ $router->get('/api/districts', [ApiController::class, 'districts']);
 $router->get('/api/cities', [ApiController::class, 'cities']);
 $router->get('/api/service-areas', [ApiController::class, 'serviceAreaSearch']);
 $router->post('/api/service-areas', [ApiController::class, 'createServiceArea']);
+$router->get('/api/pincodes', [ApiController::class, 'pincodeSearch']);
+$router->get('/api/lcos/live-search', [ApiController::class, 'liveLcoSearch']);
 
 $router->post('/documents/upload', [DocumentController::class, 'upload']);
 $router->post('/documents/verify/{id}', [DocumentController::class, 'verify']);

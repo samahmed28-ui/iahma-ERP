@@ -59,7 +59,20 @@ final class ReportController
             return;
         }
 
+        // JSON endpoint for live report filtering
+        if (input('format') === 'json') {
+            json_response([
+                'ok' => true,
+                'type' => $type,
+                'title' => $reports[$type],
+                'count' => count($rows),
+                'rows' => $rows,
+                'filters' => $filters,
+            ]);
+        }
+
         $masters = new MasterModel();
+        $pinForAreas = $filters['pincode'] !== '' ? $filters['pincode'] : null;
         view('reports/show', [
             'title' => $reports[$type],
             'type' => $type,
@@ -68,7 +81,7 @@ final class ReportController
             'states' => $masters->states(),
             'statuses' => $masters->statuses(),
             'pincodes' => $this->availablePincodes(),
-            'serviceAreas' => $masters->serviceAreas(),
+            'serviceAreas' => $masters->serviceAreas('', $pinForAreas),
             'reports' => $reports,
         ]);
     }

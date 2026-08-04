@@ -28,6 +28,43 @@ $buildPageUrl = static function (int $p) use ($queryBase): string {
     <?php endif; ?>
 </div>
 
+<div class="panel mb-3">
+    <div class="panel-header">Live search</div>
+    <div class="panel-body">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label">Search LCO / mobile / code / area</label>
+                <input type="text" id="lcoLiveQ" class="form-control" placeholder="Type to search instantly..." autocomplete="off">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">PIN code</label>
+                <input type="text" id="lcoLivePin" class="form-control" maxlength="6" placeholder="e.g. 226001" autocomplete="off">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Service area <span class="text-muted small" id="lcoLiveAreaHint"></span></label>
+                <select id="lcoLiveArea" class="form-select">
+                    <option value="">All service areas</option>
+                    <?php foreach ($serviceAreas as $sa): ?>
+                    <option value="<?= e((string) $sa['id']) ?>"><?= e($sa['area_name']) ?><?= !empty($sa['pincode']) ? ' · ' . e($sa['pincode']) : '' ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+        <div id="lcoLiveResults" class="table-responsive mt-3 d-none">
+            <table class="table table-sm table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Code</th><th>Company</th><th>Owner</th><th>Mobile</th>
+                        <th>PIN</th><th>Primary area</th><th>Status</th><th></th>
+                    </tr>
+                </thead>
+                <tbody id="lcoLiveBody"></tbody>
+            </table>
+            <div class="small text-muted mt-1" id="lcoLiveMeta"></div>
+        </div>
+    </div>
+</div>
+
 <div class="panel">
     <div class="panel-header">
         <span>Filters</span>
@@ -314,3 +351,99 @@ $buildPageUrl = static function (int $p) use ($queryBase): string {
     </div>
     <?php endif; ?>
 </div>
+
+<script>
+(function () {
+    const qEl = document.getElementById('lcoLiveQ');
+    const pinEl = document.getElementById('lcoLivePin');
+    const areaEl = document.getElementById('lcoLiveArea');
+    const box = document.getElementById('lcoLiveResults');
+    const body = document.getElementById('lcoLiveBody');
+    const meta = document.getElementById('lcoLiveMeta');
+    const hint = document.getElementById('lcoLiveAreaHint');
+    if (!qEl || !pinEl || !areaEl) return;
+
+    const base = (window.LCO && LCO.baseUrl) ? LCO.baseUrl : '';
+    let t = null;
+
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, ch => ({
+            '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+        }[ch]));
+    }
+
+    async function loadAreas(pin) {
+        hint.textContent = pin ? '(PIN ' + pin + ')' : '';
+        try {
+            const res = await fetch(base + '/api/service-areas?pincode=' + encodeURIComponent(pin || ''));
+            const json = await res.json();
+            const keep = areaEl.value;
+            areaEl.innerHTML = '<option value="">All service areas</option>';
+            (json.data || []).forEach(sa => {
+                const opt = document.createElement('option');
+                opt.value = sa.id;
+                opt.textContent = sa.area_name + (sa.pincode ? ' · ' + sa.pincode : '');
+                if (String(keep) === String(sa.id)) opt.selected = true;
+                areaEl.appendChild(opt);
+            });
+        } catch (e) {}
+    }
+
+    async function search() {
+        const q = qEl.value.trim();
+        const pin = pinEl.value.replace(/\D+/g, '').slice(0, 6);
+        pinEl.value = pin;
+        const area = areaEl.value;
+        if (!q && !pin && !area) {
+            box.classList.add('d-none');
+            body.innerHTML = '';
+            return;
+        }
+        const params = new URLSearchParams();
+        if (q) params.set('q', q);
+        if (pin) params.set('pincode', pin);
+        if (area) params.set('service_area_id', area);
+        meta.textContent = 'Searching...';
+        box.classList.remove('d-none');
+        try {
+            const res = await fetch(base + '/api/lcos/live-search?' + params.toString());
+            const json = await res.json();
+            const rows = json.data || [];
+            meta.textContent = rows.length + ' live result(s)';
+            body.innerHTML = rows.map(r => `
+                <tr>
+                    <td><a href="${base}/lcos/view/${r.id}">${esc(r.lco_code)}</a></td>
+                    <td>${esc(r.company_name)}</td>
+                    <td>${esc(r.owner_name)}</td>
+                    <td>${esc(r.primary_mobile)}</td>
+                    <td>${esc(r.pincode)}</td>
+                    <td>${esc(r.primary_service_area)}</td>
+                    <td>${esc(r.status_name)}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="${base}/lcos/view/${r.id}">Open</a></td>
+                </tr>
+            `).join('') || '<tr><td colspan="8" class="text-muted">No matches</td></tr>';
+        } catch (e) {
+            meta.textContent = 'Search failed';
+        }
+    }
+
+    function schedule() {
+        clearTimeout(t);
+        t = setTimeout(search, 250);
+    }
+
+    qEl.addEventListener('input', schedule);
+    areaEl.addEventListener('change', schedule);
+    pinEl.addEventListener('input', async function () {
+        const pin = pinEl.value.replace(/\D+/g, '').slice(0, 6);
+        pinEl.value = pin;
+        clearTimeout(t);
+        t = setTimeout(async () => {
+            if (pin.length === 6 || pin.length === 0) {
+                await loadAreas(pin);
+            }
+            await search();
+        }, 250);
+    });
+})();
+</script>
